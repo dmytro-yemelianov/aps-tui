@@ -226,13 +226,69 @@ impl ApiClient {
     }
 
     async fn get_3leg_token(&self) -> Result<String> {
-        let cache = self.cached_3leg_token.read().await;
-        if let Some(token) = &*cache {
-            if token.expires_at > chrono::Utc::now().timestamp() + 60 {
-                return Ok(token.access_token.clone());
+        // First check cache
+        {
+            let cache = self.cached_3leg_token.read().await;
+            if let Some(token) = &*cache {
+                if token.expires_at > chrono::Utc::now().timestamp() + 60 {
+                    return Ok(token.access_token.clone());
+                }
             }
         }
+        
+        // Try to refresh if we have a refresh token
+        {
+            let cache = self.cached_3leg_token.read().await;
+            if let Some(token) = &*cache {
+                if let Some(ref refresh_token) = token.refresh_token {
+                    let refresh = refresh_token.clone();
+                    drop(cache);
+                    return self.refresh_3leg_token(&refresh).await;
+                }
+            }
+        }
+        
         anyhow::bail!("Not logged in")
+    }
+
+    async fn refresh_3leg_token(&self, refresh_token: &str) -> Result<String> {
+        let response = self.http_client
+            .post(&self.config.auth_url())
+            .basic_auth(&self.config.client_id, Some(&self.config.client_secret))
+            .form(&[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", refresh_token),
+            ])
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            anyhow::bail!("Token refresh failed");
+        }
+
+        let token_response: TokenResponse = response.json().await?;
+        
+        let stored = StoredToken {
+            access_token: token_response.access_token.clone(),
+            refresh_token: token_response.refresh_token.or_else(|| Some(refresh_token.to_string())),
+            expires_at: chrono::Utc::now().timestamp() + token_response.expires_in as i64,
+        };
+        
+        // Save to disk
+        if let Some(path) = Self::token_path() {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::write(&path, serde_json::to_string_pretty(&stored)?);
+        }
+
+        // Update cache
+        {
+            let mut cache = self.cached_3leg_token.write().await;
+            *cache = Some(stored.clone());
+        }
+
+        Ok(stored.access_token)
     }
 
     pub async fn get_user_info(&self) -> Result<UserInfo> {
