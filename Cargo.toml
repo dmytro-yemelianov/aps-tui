@@ -1,0 +1,51 @@
+[package]
+name = "aps-tui"
+version = "0.1.0"
+edition = "2021"
+description = "Terminal UI for Autodesk Platform Services"
+authors = ["APS Developer"]
+
+[dependencies]
+# TUI framework
+ratatui = "0.29"
+crossterm = "0.28"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# HTTP client
+reqwest = { version = "0.12", features = ["json"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Environment and config
+dotenvy = "0.15"
+
+# Error handling
+anyhow = "1"
+thiserror = "1"
+
+# Utilities
+chrono = "0.4"
+directories = "5"
+base64 = "0.22"
+urlencoding = "2"
+
+# For opening browser
+webbrowser = "1"
+
+# For OAuth callback server
+tiny_http = "0.12"
+
+# UUID for state parameter
+uuid = { version = "1", features = ["v4"] }
+
+# URL parsing
+url = "2"
+
+[[bin]]
+name = "aps-tui"
+path = "src/main.rs"
+
