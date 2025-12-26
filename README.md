@@ -1,8 +1,8 @@
-# APS TUI
+# 🌼 APS TUI
 
 Terminal User Interface for Autodesk Platform Services.
 
-A visual, keyboard-driven terminal application for interacting with APS APIs.
+Part of the [RAPS](https://rapscli.xyz) (rapeseed — **R**ust **A**utodesk **P**latform **S**ervices) ecosystem. A visual, keyboard-driven terminal application for interacting with APS APIs.
 
 ## Features
 
